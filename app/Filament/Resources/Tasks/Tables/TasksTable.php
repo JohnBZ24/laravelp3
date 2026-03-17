@@ -28,11 +28,9 @@ class TasksTable
                 ->sortable() ,
                 TextColumn::make('assignee.name')
                     ->label('Assignee')
-                    ->numeric()
                     ->sortable(),
                 TextColumn::make('creator.name')
                     ->label('Created By')
-                    ->numeric()
                     ->sortable(),
                 TextColumn::make('due_date')
                     ->date()
@@ -41,7 +39,7 @@ class TasksTable
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-            ])
+            ])          
             ->filters([
                 //
             ])

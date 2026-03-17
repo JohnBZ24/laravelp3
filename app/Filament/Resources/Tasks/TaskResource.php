@@ -7,8 +7,11 @@ use App\Filament\Resources\Tasks\Pages\EditTask;
 use App\Filament\Resources\Tasks\Pages\ListTasks;
 use App\Filament\Resources\Tasks\Schemas\TaskForm;
 use App\Filament\Resources\Tasks\Tables\TasksTable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use App\Models\Task;
 use BackedEnum;
+use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -31,37 +34,58 @@ class TaskResource extends Resource
     {
         return TasksTable::configure($table);
     }
-        public static function getEloquentQuery(): Builder
-        {
-            $query = parent::getEloquentQuery();
-            $user = auth()->user();
-            if ($user?->hasRole('member')) {
-                $query->where('assigned_to', $user->id);
-            }
-            return $query;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = Filament::auth()->user();
+
+        if ($user?->hasRole('member')) {
+            $query->where('assigned_to', $user->id);
         }
-        public static function canCreate(): bool
-        {
-            return ! auth()->user()?->hasRole('member');
+
+        return $query;
+    }
+
+    public static function canCreate(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user !== null && ! $user->hasRole('member');
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        $user = Filament::auth()->user();
+
+        if (! $user) {
+            return false;
         }
-        public static function canDelete(Model $record): bool
-        {
-            return ! auth()->user()?->hasRole('member');
+
+        if ($user->hasAnyRole(['super_admin', 'manager'])) {
+            return true;
         }
-        public static function canDeleteAny(): bool
-        {
-            return ! auth()->user()?->hasRole('member');
-        }
-        public static function getRelations(): array
-        {
-            return [];
-        }
+
+        return $user->hasRole('member') && (int) $record->assigned_to === (int) $user->id;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user?->hasAnyRole(['super_admin', 'manager']) ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user?->hasAnyRole(['super_admin', 'manager']) ?? false;
+    }
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
